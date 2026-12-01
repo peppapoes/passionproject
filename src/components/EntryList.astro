@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { url } from '../lib/url';
 import { fmt } from '../lib/log';
 const { entries } = Astro.props as { entries: CollectionEntry<'log'>[] };
 ---
@@ -8,7 +9,7 @@ const { entries } = Astro.props as { entries: CollectionEntry<'log'>[] };
     <li>
       <time datetime={data.date.toISOString().slice(0, 10)}>{fmt(data.date)}</time>
       <div>
-        <a href={`/log/${id}/`}>{data.title}</a>
+        <a href={url(`/log/${id}/`)}>{data.title}</a>
         {data.draft && <em>draft</em>}
         {data.summary && <p>{data.summary}</p>}
       </div>

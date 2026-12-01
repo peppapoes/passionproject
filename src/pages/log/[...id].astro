@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { getEntries, fmt } from '../../lib/log';
+import { url } from '../../lib/url';
 import { outcomes } from '../../data/outcomes';
 export async function getStaticPaths() {
   return (await getEntries()).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
@@ -18,7 +19,7 @@ const { data } = entry;
     {data.outcomes.length > 0 && (
       <footer>
         <h2>Outcomes</h2>
-        <ul class="links">{data.outcomes.map((o) => <li><a href={`/outcomes/#${o}`}>{o}</a> {outcomes[o]}</li>)}</ul>
+        <ul class="links">{data.outcomes.map((o) => <li><a href={url(`/outcomes/#${o}`)}>{o}</a> {outcomes[o]}</li>)}</ul>
       </footer>
     )}
   </article>
