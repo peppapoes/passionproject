@@ -1,0 +1,25 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getEntries, fmt } from '../../lib/log';
+import { outcomes } from '../../data/outcomes';
+export async function getStaticPaths() {
+  return (await getEntries()).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { data } = entry;
+---
+<Base title={data.title}>
+  <article>
+    <p class="meta"><time datetime={data.date.toISOString().slice(0, 10)}>{fmt(data.date)}</time>, {data.type}</p>
+    <h1>{data.title}</h1>
+    <div class="prose"><Content /></div>
+    {data.outcomes.length > 0 && (
+      <footer>
+        <h2>Outcomes</h2>
+        <ul class="links">{data.outcomes.map((o) => <li><a href={`/outcomes/#${o}`}>{o}</a> {outcomes[o]}</li>)}</ul>
+      </footer>
+    )}
+  </article>
+</Base>

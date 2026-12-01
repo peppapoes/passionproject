@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import EntryList from '../components/EntryList.astro';
+import { getEntries } from '../lib/log';
+const entries = await getEntries();
+---
+<Base title="Log">
+  <h1>Process log</h1>
+  {entries.length ? <EntryList entries={entries} /> : <p class="empty">No entries yet. Run <code>npm run new "Your title"</code> to write the first one.</p>}
+</Base>

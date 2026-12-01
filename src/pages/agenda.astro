@@ -1,0 +1,90 @@
+---
+import Base from '../layouts/Base.astro';
+import { deadlines } from '../data/deadlines';
+import { fmt } from '../lib/log';
+const day = (s: string) => new Date(`${s}T00:00:00Z`);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const dated = deadlines.filter((d) => d.date).sort((a, b) => a.date!.localeCompare(b.date!));
+const undated = deadlines.filter((d) => !d.date);
+const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+// One calendar per month, from the first to the last known date.
+const months: { label: string; cells: (string | null)[] }[] = [];
+if (dated.length) {
+  const last = dated.map((d) => d.end ?? d.date!).sort().at(-1)!;
+  const cur = day(dated[0].date!.slice(0, 7) + '-01');
+  while (iso(cur) <= last) {
+    const y = cur.getUTCFullYear(), m = cur.getUTCMonth();
+    const cells: (string | null)[] = Array((cur.getUTCDay() + 6) % 7).fill(null);
+    for (let n = 1; n <= new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); n++) cells.push(iso(new Date(Date.UTC(y, m, n))));
+    months.push({ label: fmt(cur, { month: 'long', year: 'numeric' }), cells });
+    cur.setUTCMonth(m + 1);
+  }
+}
+const on = (d: string) => dated.filter((x) => x.date! <= d && d <= (x.end ?? x.date!));
+const when = (d: (typeof dated)[number]) =>
+  fmt(day(d.date!), { weekday: 'short', day: 'numeric', month: 'short' }) +
+  (d.end ? ` to ${fmt(day(d.end), { weekday: 'short', day: 'numeric', month: 'short' })}` : '');
+---
+<Base title="Agenda">
+  <h1>Agenda</h1>
+  <p class="next" id="next" aria-live="polite"></p>
+  <div class="months">
+    {months.map(({ label, cells }) => (
+      <section>
+        <h2>{label}</h2>
+        <div class="grid">
+          {weekdays.map((w) => <span class="wd">{w}</span>)}
+          {cells.map((c) => {
+            if (!c) return <span />;
+            const hits = on(c);
+            return <span data-day={c} class:list={[hits.length && `hit ${hits[0].kind}`]} title={hits.map((h) => h.title).join(', ') || undefined}>{Number(c.slice(8))}</span>;
+          })}
+        </div>
+      </section>
+    ))}
+  </div>
+  <h2>Planned</h2>
+  <ol class="agenda">
+    {dated.map((d) => (
+      <li class:list={[{ done: d.done }]} data-start={d.date} data-end={d.end ?? d.date} data-title={d.title}>
+        <time datetime={d.date}>{when(d)}</time>
+        <div><strong>{d.title}</strong>{d.note && <p>{d.note}</p>}</div>
+        <span class={`tag ${d.kind}`}>{d.kind}</span>
+        <span class="left">{d.done ? 'done' : ''}</span>
+      </li>
+    ))}
+  </ol>
+  {undated.length > 0 && <h2>Date to be confirmed</h2>}
+  <ol class="agenda">
+    {undated.map((d) => (
+      <li class:list={[{ done: d.done }]}>
+        <span>{d.done ? 'done' : 'no date yet'}</span>
+        <div><strong>{d.title}</strong>{d.note && <p>{d.note}</p>}</div>
+        <span class={`tag ${d.kind}`}>{d.kind}</span>
+      </li>
+    ))}
+  </ol>
+</Base>
+<script>
+  // Runs in the browser so the countdown is right on the day of the visit, not the day of the build.
+  const n = new Date();
+  const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  const diff = (d: string) => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+  const left = (s: string, e: string) => {
+    const a = diff(s);
+    if (a > 0) return a === 1 ? 'tomorrow' : `in ${a} days`;
+    return diff(e) >= 0 ? (s === e ? 'today' : 'this week') : 'past';
+  };
+  document.querySelector(`[data-day="${today}"]`)?.setAttribute('aria-current', 'date');
+  let found = false;
+  document.querySelectorAll<HTMLElement>('li[data-start]').forEach((li) => {
+    if (li.classList.contains('done')) return;
+    const text = left(li.dataset.start!, li.dataset.end!);
+    li.querySelector('.left')!.textContent = text;
+    if (text === 'past') li.classList.add('past');
+    else if (!found) {
+      found = true;
+      document.getElementById('next')!.textContent = `Next: ${li.dataset.title}, ${text}`;
+    }
+  });
+</script>

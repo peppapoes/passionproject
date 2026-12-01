@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import EntryList from '../components/EntryList.astro';
+import { getEntries } from '../lib/log';
+import { outcomes, outcomeIds } from '../data/outcomes';
+const entries = await getEntries();
+---
+<Base title="Outcomes">
+  <h1>Outcomes</h1>
+  {outcomeIds.map((id) => {
+    const linked = entries.filter((e) => e.data.outcomes.includes(id));
+    return (
+      <section class="outcome" id={id}>
+        <h2>{id}</h2>
+        <p>{outcomes[id]}</p>
+        {linked.length ? <EntryList entries={linked} /> : <p class="empty">No entries linked yet.</p>}
+      </section>
+    );
+  })}
+</Base>

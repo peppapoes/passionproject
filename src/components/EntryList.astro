@@ -1,0 +1,18 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { fmt } from '../lib/log';
+const { entries } = Astro.props as { entries: CollectionEntry<'log'>[] };
+---
+<ol class="entries">
+  {entries.map(({ id, data }) => (
+    <li>
+      <time datetime={data.date.toISOString().slice(0, 10)}>{fmt(data.date)}</time>
+      <div>
+        <a href={`/log/${id}/`}>{data.title}</a>
+        {data.draft && <em>draft</em>}
+        {data.summary && <p>{data.summary}</p>}
+      </div>
+      <span>{data.type}</span>
+    </li>
+  ))}
+</ol>
